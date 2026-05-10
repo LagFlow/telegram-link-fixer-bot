@@ -1,0 +1,13 @@
+{
+  "name": "telegram-link-fixer-bot",
+  "version": "1.0.0",
+  "description": "Telegram bot that replaces Twitter/X and Reddit links with embeddable alternatives",
+  "main": "bot.js",
+  "scripts": {
+    "start": "node bot.js"
+  },
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "node-telegram-bot-api": "^0.66.0"
+  }
+}
