@@ -44,6 +44,7 @@ bot.on("message", async (msg) => {
       reply_to_message_id: msg.message_id,
       // Disable link preview for the bot reply to keep chat clean
       disable_web_page_preview: false,
+      disable_notification: true,
     });
   } catch (err) {
     console.error("Failed to send message:", err.message);
@@ -61,6 +62,7 @@ bot.on("edited_message", async (msg) => {
     await bot.sendMessage(chatId, `${getRandomInsult()} ${improved}`, {
       reply_to_message_id: msg.message_id,
       disable_web_page_preview: false,
+      disable_notification: true,
     });
   } catch (err) {
     console.error("Failed to send message:", err.message);
