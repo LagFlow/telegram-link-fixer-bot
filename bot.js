@@ -2,7 +2,8 @@ require("dotenv").config();
 const getRandomInsult = require("./insult");
 
 const TelegramBot = require("node-telegram-bot-api");
-const INSTAGRAM_API_URL = process.env.INSTAGRAM_API_URL || "http://localhost:8085/api/v1/post";
+const INSTAGRAM_API_URL =
+  process.env.INSTAGRAM_API_URL || "http://localhost:8085/api/v1/post";
 
 async function improveLinks(text) {
   if (!text) return null;
@@ -25,7 +26,9 @@ async function improveLinks(text) {
   }
 
   // Check instagram.com link anywhere in text
-  const instaMatch = result.match(/https?:\/\/(?:www\.)?instagram\.com\/(?:p|reel|reels|tv)\/[A-Za-z0-9_\-]+\/?/i);
+  const instaMatch = result.match(
+    /https?:\/\/(?:www\.)?instagram\.com\/(?:p|reel|reels|tv)\/[A-Za-z0-9_\-]+\/?/i,
+  );
   if (instaMatch) {
     const instagramUrl = instaMatch[0];
     try {
@@ -45,10 +48,10 @@ async function improveLinks(text) {
 
           if (videos && videos.length > 0) {
             const video = videos[0];
-            mediaUrl = typeof video === "object" ? video.url : video;
+            mediaUrl = video.contentUrl;
           } else if (images && images.length > 0) {
             const image = images[0];
-            mediaUrl = typeof image === "object" ? image.url : image;
+            mediaUrl = image.url;
           }
 
           if (mediaUrl) {
@@ -57,7 +60,9 @@ async function improveLinks(text) {
           }
         }
       } else {
-        console.error(`Instagram API returned non-OK status: ${response.status}`);
+        console.error(
+          `Instagram API returned non-OK status: ${response.status}`,
+        );
       }
     } catch (err) {
       console.error("Failed to fetch Instagram media:", err.message);
