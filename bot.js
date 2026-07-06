@@ -2,22 +2,18 @@ require("dotenv").config();
 const getRandomInsult = require("./insult");
 
 const TelegramBot = require("node-telegram-bot-api");
-const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
+const INSTAGRAM_API_URL = process.env.INSTAGRAM_API_URL || "http://localhost:8085/api/v1/post";
 
-if (!TOKEN) {
-  console.error("Error: TELEGRAM_BOT_TOKEN environment variable is not set.");
-  process.exit(1);
-}
-
-const bot = new TelegramBot(TOKEN, { polling: true });
-
-function improveLinks(text) {
+async function improveLinks(text) {
   if (!text) return null;
 
   let result = text;
+  let improved = false;
+
   // Check x.com link
   if (result.match(/^https:\/\/(www.)?x.com\//)) {
     result = result.replace(/https:\/\/(www.)?x.com\//, "https://fixupx.com/");
+    improved = true;
   }
   // Check reddit.com link
   if (result.match(/^https:\/\/(www.)?reddit.com\//)) {
@@ -25,48 +21,104 @@ function improveLinks(text) {
       /https:\/\/(www.)?reddit.com\//,
       "https://vxreddit.com/",
     );
+    improved = true;
   }
 
-  return result !== text ? result : null;
+  // Check instagram.com link anywhere in text
+  const instaMatch = result.match(/https?:\/\/(?:www\.)?instagram\.com\/(?:p|reel|reels|tv)\/[A-Za-z0-9_\-]+\/?/i);
+  if (instaMatch) {
+    const instagramUrl = instaMatch[0];
+    try {
+      const response = await fetch(INSTAGRAM_API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ url: instagramUrl }),
+      });
+
+      if (response.ok) {
+        const payload = await response.json();
+        if (payload && payload.status === "success" && payload.data) {
+          const { videos, images } = payload.data;
+          let mediaUrl = null;
+
+          if (videos && videos.length > 0) {
+            const video = videos[0];
+            mediaUrl = typeof video === "object" ? video.url : video;
+          } else if (images && images.length > 0) {
+            const image = images[0];
+            mediaUrl = typeof image === "object" ? image.url : image;
+          }
+
+          if (mediaUrl) {
+            result = result.replace(instagramUrl, mediaUrl);
+            improved = true;
+          }
+        }
+      } else {
+        console.error(`Instagram API returned non-OK status: ${response.status}`);
+      }
+    } catch (err) {
+      console.error("Failed to fetch Instagram media:", err.message);
+    }
+  }
+
+  return improved ? result : null;
 }
 
-// Listen to every text message (including those forwarded / edited)
-bot.on("message", async (msg) => {
-  const improved = improveLinks(msg.text);
+if (require.main === module) {
+  const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 
-  if (!improved) return;
-
-  const chatId = msg.chat.id;
-
-  try {
-    await bot.sendMessage(chatId, `${getRandomInsult()} ${improved}`, {
-      // Reply to the original message so context is clear
-      reply_to_message_id: msg.message_id,
-      // Disable link preview for the bot reply to keep chat clean
-      disable_web_page_preview: false,
-      disable_notification: true,
-    });
-  } catch (err) {
-    console.error("Failed to send message:", err.message);
+  if (!TOKEN) {
+    console.error("Error: TELEGRAM_BOT_TOKEN environment variable is not set.");
+    process.exit(1);
   }
-});
 
-// Also handle edited messages
-bot.on("edited_message", async (msg) => {
-  const improved = improveLinks(msg.text);
-  if (!improved) return;
+  const bot = new TelegramBot(TOKEN, { polling: true });
 
-  const chatId = msg.chat.id;
+  // Listen to every text message (including those forwarded / edited)
+  bot.on("message", async (msg) => {
+    const improved = await improveLinks(msg.text);
 
-  try {
-    await bot.sendMessage(chatId, `${getRandomInsult()} ${improved}`, {
-      reply_to_message_id: msg.message_id,
-      disable_web_page_preview: false,
-      disable_notification: true,
-    });
-  } catch (err) {
-    console.error("Failed to send message:", err.message);
-  }
-});
+    if (!improved) return;
+
+    const chatId = msg.chat.id;
+
+    try {
+      await bot.sendMessage(chatId, `${getRandomInsult()} ${improved}`, {
+        // Reply to the original message so context is clear
+        reply_to_message_id: msg.message_id,
+        // Disable link preview for the bot reply to keep chat clean
+        disable_web_page_preview: false,
+        disable_notification: true,
+      });
+    } catch (err) {
+      console.error("Failed to send message:", err.message);
+    }
+  });
+
+  // Also handle edited messages
+  bot.on("edited_message", async (msg) => {
+    const improved = await improveLinks(msg.text);
+    if (!improved) return;
+
+    const chatId = msg.chat.id;
+
+    try {
+      await bot.sendMessage(chatId, `${getRandomInsult()} ${improved}`, {
+        reply_to_message_id: msg.message_id,
+        disable_web_page_preview: false,
+        disable_notification: true,
+      });
+    } catch (err) {
+      console.error("Failed to send message:", err.message);
+    }
+  });
+
+  console.log("Bot is running…");
+}
+
+module.exports = { improveLinks };
 
 console.log("Bot is running…");
