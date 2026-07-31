@@ -1,5 +1,6 @@
 require("dotenv").config();
 const getRandomInsult = require("./insult");
+const setupParquimetro = require("./parquimetro");
 
 const TelegramBot = require("node-telegram-bot-api");
 const INSTAGRAM_API_URL =
@@ -81,6 +82,8 @@ if (require.main === module) {
   }
 
   const bot = new TelegramBot(TOKEN, { polling: true });
+
+  setupParquimetro(bot);
 
   // Listen to every text message (including those forwarded / edited)
   bot.on("message", async (msg) => {

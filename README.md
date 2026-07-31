@@ -50,3 +50,13 @@ The bot will start polling for messages. You should see `Bot is running…` in t
 3. The bot will reply with the fixed link prefixed by a random insult
 
 *tip!*: Add your bot to a group to make it available to everyone
+
+## Parquimetro
+
+A parking-meter style timer. Each user configures a fare rate and can start/stop their own timer:
+
+1. `/parquimetro` — configure the fare. The bot asks for the cost (a number) and the time unit (`minutes` or `hours`).
+2. `/parquimetro empezar` — start the timer.
+3. `/parquimetro detener` — stop the timer and get the fare: `costo × elapsed time`, exact proportional (e.g. `$10/hour` for 1h30m → `$15.00`).
+
+Configuration is per user, so each member of a group can run their own parquimetro. Use `/parquimetro cancelar` to abort the interactive configuration.
