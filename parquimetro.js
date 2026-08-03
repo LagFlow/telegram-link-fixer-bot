@@ -127,7 +127,7 @@ async function stopTimer(bot, msg, session) {
   }
 
   const elapsedMs = Date.now() - session.startTime;
-  const divisor = session.config.tiempo === "hours" ? 3600000 : 60000;
+  const divisor = session.config.tiempo === "horas" ? 3600000 : 60000;
   const units = elapsedMs / divisor;
   const fare = session.config.costo * units;
   session.startTime = null;
