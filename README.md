@@ -4,10 +4,15 @@ A simple Telegram bot that automatically replaces `x.com` and `reddit.com` links
 
 ## How it works
 
-When a user sends or edits a message containing an `x.com` or `reddit.com` link, the bot replies with the improved version:
+When a user sends or edits a message containing an `x.com` or `reddit.com` link, the bot fixes it:
 
 - `x.com/...` → `fixupx.com/...`
 - `reddit.com/...` → `vxreddit.com/...`
+
+The fixed link is prefixed by a random insult. Where it goes depends on where the message was sent:
+
+- **Personal chat (DM):** the bot posts the insult + fixed link to the diffusion channel (`DIFFUSION_CHANNEL_ID`) and replies in the DM confirming the link was sent.
+- **Groups:** the bot replies in the group with the insult + fixed link, replying to the original message.
 
 ## Prerequisites
 
@@ -29,11 +34,16 @@ When a user sends or edits a message containing an `x.com` or `reddit.com` link,
    npm install
    ```
 
-2. Create a `.env` file in the project root with the bot token:
+2. Create a `.env` file in the project root with the bot token and the diffusion channel ID:
 
 ```
    TELEGRAM_BOT_TOKEN=your_token_here
+   DIFFUSION_CHANNEL_ID=-1001234567890
    ```
+
+To get the channel ID:
+1. Create your diffusion channel and add the bot as an administrator.
+2. Get the channel ID using [@userinfobot](https://t.me/userinfobot) (it shows as `-100...`) or via the Telegram API.
 
 ## Running
 
@@ -47,9 +57,9 @@ The bot will start polling for messages. You should see `Bot is running…` in t
 
 1. Open Telegram and find your bot by its username
 2. Send it any message containing an `x.com` or `reddit.com` link
-3. The bot will reply with the fixed link prefixed by a random insult
+3. The bot will post the fixed link (prefixed by a random insult) to the diffusion channel and reply in the DM confirming it
 
-*tip!*: Add your bot to a group to make it available to everyone
+If you add the bot to a group, it keeps replying in the group as well.
 
 ## Parquimetro
 

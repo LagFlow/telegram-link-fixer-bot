@@ -5,6 +5,7 @@ const setupParquimetro = require("./parquimetro");
 const TelegramBot = require("node-telegram-bot-api");
 const INSTAGRAM_API_URL =
   process.env.INSTAGRAM_API_URL || "http://localhost:8085/api/v1/post";
+const DIFFUSION_CHANNEL_ID = process.env.DIFFUSION_CHANNEL_ID;
 
 async function improveLinks(text) {
   if (!text) return null;
@@ -81,6 +82,13 @@ if (require.main === module) {
     process.exit(1);
   }
 
+  if (!DIFFUSION_CHANNEL_ID) {
+    console.error(
+      "Error: DIFFUSION_CHANNEL_ID environment variable is not set. Add the channel ID (e.g. -1001234567890) to .env",
+    );
+    process.exit(1);
+  }
+
   const bot = new TelegramBot(TOKEN, { polling: true });
 
   setupParquimetro(bot);
@@ -91,19 +99,7 @@ if (require.main === module) {
 
     if (!improved) return;
 
-    const chatId = msg.chat.id;
-
-    try {
-      await bot.sendMessage(chatId, `${getRandomInsult()} ${improved}`, {
-        // Reply to the original message so context is clear
-        reply_to_message_id: msg.message_id,
-        // Disable link preview for the bot reply to keep chat clean
-        disable_web_page_preview: false,
-        disable_notification: true,
-      });
-    } catch (err) {
-      console.error("Failed to send message:", err.message);
-    }
+    await sendImprovedLink(bot, msg, improved);
   });
 
   // Also handle edited messages
@@ -111,20 +107,49 @@ if (require.main === module) {
     const improved = await improveLinks(msg.text);
     if (!improved) return;
 
-    const chatId = msg.chat.id;
-
-    try {
-      await bot.sendMessage(chatId, `${getRandomInsult()} ${improved}`, {
-        reply_to_message_id: msg.message_id,
-        disable_web_page_preview: false,
-        disable_notification: true,
-      });
-    } catch (err) {
-      console.error("Failed to send message:", err.message);
-    }
+    await sendImprovedLink(bot, msg, improved);
   });
 
   console.log("Bot is running…");
+}
+
+async function sendImprovedLink(bot, msg, improved) {
+  const isPrivate = msg.chat.type === "private";
+
+  try {
+    if (isPrivate) {
+      await bot.sendMessage(
+        DIFFUSION_CHANNEL_ID,
+        `${getRandomInsult()} ${improved}`,
+        {
+          // Disable link preview for the channel post to keep it clean
+          disable_web_page_preview: false,
+          disable_notification: true,
+        },
+      );
+
+      await bot.sendMessage(
+        msg.chat.id,
+        `Link arreglado y listo:\n${improved}`,
+        {
+          // Reply to the original message so context is clear
+          reply_to_message_id: msg.message_id,
+          disable_web_page_preview: false,
+        },
+      );
+      return;
+    }
+
+    await bot.sendMessage(msg.chat.id, `${getRandomInsult()} ${improved}`, {
+      // Reply to the original message so context is clear
+      reply_to_message_id: msg.message_id,
+      // Disable link preview for the bot reply to keep chat clean
+      disable_web_page_preview: false,
+      disable_notification: true,
+    });
+  } catch (err) {
+    console.error("Failed to send message:", err.message);
+  }
 }
 
 module.exports = { improveLinks };
